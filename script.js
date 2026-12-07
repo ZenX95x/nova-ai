@@ -144,23 +144,66 @@ function suggestMessage(message) {
   input.value = message;
   form.requestSubmit();
 }
-
+if (
+  msg.includes("météo") ||
+  msg.includes("temps à paris") ||
+  msg.includes("temps paris")
+) {
+  return await getWeatherParis();
+}
 // INTELLIGENCE DE NOVA
+let novaEngine = null;
+let novaHistory = [
+  {
+    role: "system",
+    content: "Tu es NOVA AI, un assistant utile. Tu réponds en français, clairement et naturellement."
+  }
+];
+
+async function loadNOVA() {
+  if (novaEngine) return novaEngine;
+
+  if (!navigator.gpu) {
+    throw new Error("WebGPU indisponible");
+  }
+
+  const webllm = await import(
+    "https://esm.run/@mlc-ai/web-llm"
+  );
+
+  novaEngine = await webllm.CreateMLCEngine(
+    "SmolLM2-360M-Instruct-q0f16-MLC",
+    {
+      initProgressCallback: (progress) => {
+        console.log("Chargement NOVA :", progress.text);
+      }
+    }
+  );
+
+  return novaEngine;
+}
+async function getWeatherParis() {
+  try {
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=48.8566&longitude=2.3522&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&timezone=Europe%2FParis";
+
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Erreur météo");
+
+    const data = await response.json();
+    const weather = data.current;
+
+    return `À Paris, il fait actuellement ${weather.temperature_2m} °C.
+Ressenti : ${weather.apparent_temperature} °C.
+Humidité : ${weather.relative_humidity_2m} %.
+Vent : ${weather.wind_speed_10m} km/h.`;
+  } catch (error) {
+    return "Je n'arrive pas à récupérer la météo pour le moment.";
+  }
+}
 async function novaAnswer(message) {
   const msg = message.toLowerCase().trim();
 
-  if (msg.includes("bonjour") || msg.includes("salut")) {
-    return "Bonjour ! Je suis NOVA AI. Comment puis-je t'aider ?";
-  }
-
-  if (msg.includes("ton nom") || msg.includes("qui es-tu")) {
-    return "Je suis NOVA AI, ton assistant personnel expérimental.";
-  }
-
-  if (msg.includes("merci")) {
-    return "Avec plaisir !";
-  }
-
+  // Outils rapides
   if (msg.includes("heure") || msg.includes("date")) {
     const now = new Date();
     return "Nous sommes le " + now.toLocaleDateString("fr-FR") +
@@ -179,8 +222,46 @@ async function novaAnswer(message) {
     return await translateText(message.slice(9).trim());
   }
 
-  return "J'ai bien reçu ton message ! Je possède maintenant plusieurs outils, mais je ne suis pas encore connecté à un véritable modèle d'intelligence artificielle.";
+  // Véritable intelligence artificielle
+  try {
+    const engine = await loadNOVA();
+
+    novaHistory.push({
+      role: "user",
+      content: message
+    });
+
+    const response = await engine.chat.completions.create({
+      messages: novaHistory,
+      temperature: 0.7,
+      max_tokens: 400
+    });
+
+    const answer =
+      response.choices[0].message.content ||
+      "Je n'ai pas réussi à formuler une réponse.";
+
+    novaHistory.push({
+      role: "assistant",
+      content: answer
+    });
+
+    // Garder une mémoire de conversation limitée
+    if (novaHistory.length > 13) {
+      novaHistory = [
+        novaHistory[0],
+        ...novaHistory.slice(-12)
+      ];
+    }
+
+    return answer;
+
+  } catch (error) {
+    console.error("Erreur NOVA :", error);
+    return "Impossible de démarrer mon intelligence artificielle. Vérifie WebGPU et ta connexion Internet, puis réessaie.";
+  }
 }
+
 
 // ENVOI
 form.addEventListener("submit", async event => {
