@@ -55,11 +55,13 @@ function updateHistory() {
   conversations.forEach((conversation, index) => {
     const button = document.createElement("button");
     button.textContent = conversation.title || "Nouvelle discussion";
+
     button.onclick = () => {
       activeChatIndex = index;
       renderChat();
       updateHistory();
     };
+
     historyBox.appendChild(button);
   });
 }
@@ -74,6 +76,11 @@ function createNewChat() {
   saveMemory();
   renderChat();
   updateHistory();
+}
+
+// Compatibilité avec le bouton HTML
+function newChat() {
+  createNewChat();
 }
 
 // CALCULATRICE
@@ -99,7 +106,7 @@ function calculate(expression) {
   }
 }
 
-// TRADUCTION SIMPLE
+// TRADUCTION
 async function translateText(text) {
   try {
     const url = "https://api.mymemory.translated.net/get?q="
@@ -129,29 +136,57 @@ function runTool(tool) {
 
   if (tool === "clock") {
     const now = new Date();
-    addMessage("Date : " + now.toLocaleDateString("fr-FR") +
-      "\nHeure : " + now.toLocaleTimeString("fr-FR"), "bot");
+
+    addMessage(
+      "Date : " + now.toLocaleDateString("fr-FR") +
+      "\nHeure : " + now.toLocaleTimeString("fr-FR"),
+      "bot"
+    );
+
     return;
   }
 
   if (tool === "translate") {
-    addMessage("Outil : Traduction français vers anglais. Écris « traduis : bonjour ».", "bot");
+    addMessage(
+      "Outil : Traduction français vers anglais. Écris « traduis : bonjour ».",
+      "bot"
+    );
   }
 }
 
-// BOUTONS DE SUGGESTION
+// SUGGESTIONS
 function suggestMessage(message) {
   input.value = message;
   form.requestSubmit();
 }
-if (
-  (msg.includes("météo") || msg.includes("temps")) &&
-  (msg.includes("paris") || msg.includes("à paris"))
-) {
-  return await getWeatherParis();
+
+// MÉTÉO PARIS
+async function getWeatherParis() {
+  try {
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=48.8566&longitude=2.3522&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&timezone=Europe%2FParis";
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("Erreur météo");
+    }
+
+    const data = await response.json();
+    const weather = data.current;
+
+    return `À Paris, il fait actuellement ${weather.temperature_2m} °C.
+Ressenti : ${weather.apparent_temperature} °C.
+Humidité : ${weather.relative_humidity_2m} %.
+Vent : ${weather.wind_speed_10m} km/h.`;
+
+  } catch {
+    return "Je n'arrive pas à récupérer la météo pour le moment.";
+  }
 }
-// INTELLIGENCE DE NOVA
+
+// INTELLIGENCE ARTIFICIELLE
 let novaEngine = null;
+
 let novaHistory = [
   {
     role: "system",
@@ -159,6 +194,7 @@ let novaHistory = [
   }
 ];
 
+// CHARGEMENT DE L'IA
 async function loadNOVA() {
   if (novaEngine) return novaEngine;
 
@@ -181,34 +217,30 @@ async function loadNOVA() {
 
   return novaEngine;
 }
-async function getWeatherParis() {
-  try {
-    const url = "https://api.open-meteo.com/v1/forecast?latitude=48.8566&longitude=2.3522&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&timezone=Europe%2FParis";
 
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Erreur météo");
-
-    const data = await response.json();
-    const weather = data.current;
-
-    return `À Paris, il fait actuellement ${weather.temperature_2m} °C.
-Ressenti : ${weather.apparent_temperature} °C.
-Humidité : ${weather.relative_humidity_2m} %.
-Vent : ${weather.wind_speed_10m} km/h.`;
-  } catch (error) {
-    return "Je n'arrive pas à récupérer la météo pour le moment.";
-  }
-}
+// RÉPONSES DE NOVA
 async function novaAnswer(message) {
   const msg = message.toLowerCase().trim();
 
-  // Outils rapides
-  if (msg.includes("heure") || msg.includes("date")) {
-    const now = new Date();
-    return "Nous sommes le " + now.toLocaleDateString("fr-FR") +
-      " et il est " + now.toLocaleTimeString("fr-FR") + ".";
+  // MÉTÉO
+  if (
+    (msg.includes("météo") || msg.includes("temps")) &&
+    msg.includes("paris")
+  ) {
+    return await getWeatherParis();
   }
 
+  // DATE ET HEURE
+  if (msg.includes("heure") || msg.includes("date")) {
+    const now = new Date();
+
+    return "Nous sommes le " +
+      now.toLocaleDateString("fr-FR") +
+      " et il est " +
+      now.toLocaleTimeString("fr-FR") + ".";
+  }
+
+  // CALCULATRICE
   if (msg.startsWith("calcule ")) {
     return calculate(message.slice(8));
   }
@@ -217,11 +249,12 @@ async function novaAnswer(message) {
     return calculate(message);
   }
 
+  // TRADUCTION
   if (msg.startsWith("traduis :")) {
     return await translateText(message.slice(9).trim());
   }
 
-  // Véritable intelligence artificielle
+  // INTELLIGENCE ARTIFICIELLE
   try {
     const engine = await loadNOVA();
 
@@ -245,7 +278,6 @@ async function novaAnswer(message) {
       content: answer
     });
 
-    // Garder une mémoire de conversation limitée
     if (novaHistory.length > 13) {
       novaHistory = [
         novaHistory[0],
@@ -257,16 +289,17 @@ async function novaAnswer(message) {
 
   } catch (error) {
     console.error("Erreur NOVA :", error);
+
     return "Impossible de démarrer mon intelligence artificielle. Vérifie WebGPU et ta connexion Internet, puis réessaie.";
   }
 }
 
-
-// ENVOI
+// ENVOI DES MESSAGES
 form.addEventListener("submit", async event => {
   event.preventDefault();
 
   const message = input.value.trim();
+
   if (!message) return;
 
   const conversation = conversations[activeChatIndex];
@@ -300,11 +333,13 @@ form.addEventListener("submit", async event => {
 
   try {
     answer = await novaAnswer(message);
-  } catch {
+  } catch (error) {
+    console.error(error);
     answer = "Une erreur est survenue.";
   }
 
   loading.remove();
+
   addMessage(answer, "bot");
 
   conversation.messages.push({
