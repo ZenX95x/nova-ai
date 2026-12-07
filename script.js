@@ -1,371 +1,48 @@
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const form = $("chatForm"), input = $("messageInput"), messages = $("messages");
+  const welcome = $("welcome"), historyBox = $("history"), conversation = $("conversation");
+  const STORAGE_KEY = "nova_ready_chats_v1";
+  let chats = loadChats(), activeId = null, busy = false, toastTimer;
 
-const form = document.getElementById("chatForm");
-const input = document.getElementById("message");
-const chat = document.getElementById("chat");
-const historyBox = document.getElementById("history");
-
-let conversations = [];
-let activeChatIndex = 0;
-
-// MÉMOIRE
-function saveMemory() {
-  localStorage.setItem("nova_conversations", JSON.stringify(conversations));
-}
-
-function loadMemory() {
-  try {
-    conversations = JSON.parse(
-      localStorage.getItem("nova_conversations")
-    ) || [];
-  } catch {
-    conversations = [];
+  function loadChats(){ try { const x=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]"); return Array.isArray(x)?x:[]; } catch { return []; } }
+  function saveChats(){ try { localStorage.setItem(STORAGE_KEY,JSON.stringify(chats.slice(0,25))); } catch { notify("Stockage indisponible sur ce navigateur."); } }
+  function currentChat(){ return chats.find(c=>c.id===activeId); }
+  function createChat(){ const c={id:String(Date.now()),title:"Nouvelle conversation",items:[],updated:Date.now()}; chats.unshift(c); activeId=c.id; saveChats(); renderHistory(); renderMessages(); $("pageLabel").textContent=c.title; input.focus(); }
+  function notify(text){ const el=$("toast"); el.textContent=text; el.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2300); }
+  function renderHistory(){ historyBox.innerHTML=""; chats.slice(0,12).forEach(c=>{const b=document.createElement("button");b.className="history-item";b.textContent=c.title;b.title=c.title;b.onclick=()=>openChat(c.id);historyBox.appendChild(b);}); }
+  function openChat(id){ activeId=id; renderMessages(); $("pageLabel").textContent=currentChat()?.title||"Conversation"; $("sidebar").classList.remove("open"); }
+  function renderMessages(){ const c=currentChat(); messages.innerHTML=""; const has=!!(c&&c.items.length); welcome.hidden=has; if(!c)return; c.items.forEach(m=>addMessage(m.role,m.text,false)); conversation.scrollTop=conversation.scrollHeight; }
+  function addMessage(role,text,scroll=true){ const row=document.createElement("div");row.className="message "+role; if(role==="assistant"){const a=document.createElement("div");a.className="message-avatar";a.textContent="✦";row.appendChild(a);} const body=document.createElement("div");body.className="message-content";body.textContent=text;row.appendChild(body);messages.appendChild(row);if(scroll)conversation.scrollTop=conversation.scrollHeight;return row; }
+  function store(role,text){const c=currentChat();if(!c)return;c.items.push({role,text});c.updated=Date.now();if(c.items.length===1){c.title=text.slice(0,34)+(text.length>34?"…":"");$("pageLabel").textContent=c.title;}chats.sort((a,b)=>b.updated-a.updated);saveChats();renderHistory();}
+  function cleanMath(s){return /^[\d\s()+\-*/.,%]+$/.test(s)&&/\d/.test(s);}
+  function calculate(text){let raw=text.toLowerCase().replace(/(calcule|calculer|combien font|combien fait|résous|résoudre)/g,"").replace(/,/g,".").replace(/[×x]/g,"*").replace(/÷/g,"/").replace(/(\d)\s*%/g,"($1/100)").trim();if(!cleanMath(raw))return null;try{if(!/^[\d\s()+\-*/.]+$/.test(raw))return null;const result=Function('"use strict";return ('+raw+')')();if(!Number.isFinite(result))return "Le calcul n'est pas valide.";return Number.isInteger(result)?String(result):String(Number(result.toFixed(8)));}catch{return null;}}
+  function localAnswer(text){
+    const t=text.toLowerCase().trim();
+    if(/^(salut|bonjour|coucou|yo|hello)\b/.test(t))return "Salut ! Je suis NOVA. Je peux t'aider à organiser tes idées, faire des calculs, expliquer des notions et réfléchir à tes projets. Que veux-tu faire ?";
+    if(/heure|date|quel jour|on est quel jour/.test(t))return "Nous sommes le "+new Intl.DateTimeFormat("fr-FR",{dateStyle:"full"}).format(new Date())+". Il est "+new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit"}).format(new Date())+".";
+    if(/^(calcule|calculer|combien font|combien fait)/.test(t)||cleanMath(t)){const r=calculate(t);if(r!==null)return "Résultat : "+r;}
+    if(/présente.toi|qui es.tu|tu es qui/.test(t))return "Je suis NOVA, ton assistant personnel. Cette version légère fonctionne directement dans ton navigateur, sans télécharger de gros modèle IA sur ton appareil.";
+    if(/aide|comment|explique|pourquoi|quoi|qui|quand/.test(t))return "Je peux t'aider à structurer ta question et à avancer étape par étape. Cette version est en mode local : elle gère les salutations, la date, les calculs et quelques commandes, mais elle n'est pas encore reliée à un vrai moteur d'IA. Pour une réponse intelligente à une question libre, il faudra connecter un service IA côté serveur.";
+    if(/organiser|journée|planning/.test(t))return "Voici un petit plan simple :\n1. Note les 3 choses les plus importantes.\n2. Commence par celle qui demande le plus de concentration.\n3. Fais une courte pause.\n4. Termine par une tâche facile et vérifie ce qu'il reste.";
+    return "Message reçu. Cette version de NOVA est volontairement légère pour ne pas faire planter ton Chromebook. Le mode local ne génère pas encore de réponses libres comme ChatGPT. La connexion à un moteur IA distant pourra être ajoutée ensuite, sans charger de modèle sur ton appareil.";
   }
-
-  if (!Array.isArray(conversations) || conversations.length === 0) {
-    createNewChat();
-  } else {
-    activeChatIndex = conversations.length - 1;
-    renderChat();
-    updateHistory();
+  async function send(text){if(busy)return;const value=text.trim();if(!value)return;if(!currentChat())createChat();busy=true;$("sendButton").disabled=true;welcome.hidden=true;addMessage("user",value);store("user",value);input.value="";input.style.height="auto";
+    const row=addMessage("assistant","");row.querySelector(".message-content").innerHTML='<span class="typing"><span></span><span></span><span></span></span>';
+    await new Promise(resolve=>setTimeout(resolve,350));
+    const answer=localAnswer(value);row.querySelector(".message-content").textContent=answer;store("assistant",answer);busy=false;$("sendButton").disabled=false;input.focus();conversation.scrollTop=conversation.scrollHeight;
   }
-}
-
-// MESSAGES
-function addMessage(text, type) {
-  const div = document.createElement("div");
-  div.className = "message " + type;
-  div.textContent = text;
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
-}
-
-function renderChat() {
-  chat.replaceChildren();
-
-  const conversation = conversations[activeChatIndex];
-  if (!conversation) return;
-
-  conversation.messages.forEach(message => {
-    addMessage(message.text, message.type);
-  });
-}
-
-// HISTORIQUE
-function updateHistory() {
-  historyBox.replaceChildren();
-
-  conversations.forEach((conversation, index) => {
-    const button = document.createElement("button");
-    button.textContent = conversation.title || "Nouvelle discussion";
-
-    button.onclick = () => {
-      activeChatIndex = index;
-      renderChat();
-      updateHistory();
-    };
-
-    historyBox.appendChild(button);
-  });
-}
-
-// NOUVELLE DISCUSSION
-function createNewChat() {
-  conversations.push({
-    title: "Nouvelle discussion",
-    messages: []
-  });
-
-  activeChatIndex = conversations.length - 1;
-  saveMemory();
-  renderChat();
-  updateHistory();
-}
-
-function newChat() {
-  createNewChat();
-}
-
-// CALCULATRICE
-function calculate(expression) {
-  const clean = expression
-    .replace(/,/g, ".")
-    .replace(/×/g, "*")
-    .replace(/÷/g, "/")
-    .replace(/\s/g, "");
-
-  if (!/^[0-9+\-*/().%]+$/.test(clean)) {
-    return "Je ne peux pas effectuer ce calcul.";
-  }
-
-  try {
-    const result = Function(
-      '"use strict"; return (' + clean + ')'
-    )();
-
-    if (!Number.isFinite(result)) {
-      return "Calcul impossible.";
-    }
-
-    return "Le résultat est : " + result;
-  } catch {
-    return "Je n'arrive pas à comprendre cette opération.";
-  }
-}
-
-// TRADUCTION
-async function translateText(text) {
-  try {
-    const url =
-      "https://api.mymemory.translated.net/get?q=" +
-      encodeURIComponent(text) +
-      "&langpair=fr|en";
-
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Traduction indisponible");
-
-    const data = await response.json();
-
-    if (data.responseStatus === 200) {
-      return "Traduction en anglais : " +
-        data.responseData.translatedText;
-    }
-
-    return "La traduction n'est pas disponible.";
-  } catch {
-    return "Impossible de contacter le service de traduction.";
-  }
-}
-
-// MÉTÉO PARIS
-async function getWeatherParis() {
-  try {
-    const url =
-      "https://api.open-meteo.com/v1/forecast?latitude=48.8566&longitude=2.3522&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&timezone=Europe%2FParis";
-
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Erreur météo");
-
-    const data = await response.json();
-    const weather = data.current;
-
-    return `À Paris, il fait actuellement ${weather.temperature_2m} °C.
-Ressenti : ${weather.apparent_temperature} °C.
-Humidité : ${weather.relative_humidity_2m} %.
-Vent : ${weather.wind_speed_10m} km/h.`;
-  } catch {
-    return "Je n'arrive pas à récupérer la météo pour le moment.";
-  }
-}
-
-// OUTILS
-function runTool(tool) {
-  if (tool === "calculator") {
-    addMessage(
-      "Calculatrice : écris par exemple 25 × 4 dans le chat.",
-      "bot"
-    );
-  }
-
-  if (tool === "clock") {
-    const now = new Date();
-
-    addMessage(
-      "Date : " + now.toLocaleDateString("fr-FR") +
-      "\nHeure : " + now.toLocaleTimeString("fr-FR"),
-      "bot"
-    );
-  }
-
-  if (tool === "translate") {
-    addMessage(
-      "Traduction français vers anglais : écris « traduis : bonjour ».",
-      "bot"
-    );
-  }
-}
-
-// SUGGESTIONS
-function suggestMessage(message) {
-  input.value = message;
-  form.requestSubmit();
-}
-
-// INTELLIGENCE ARTIFICIELLE
-let novaEngine = null;
-
-let novaHistory = [
-  {
-    role: "system",
-    content:
-      "Tu es NOVA AI, un assistant utile. Tu réponds en français, clairement et naturellement."
-  }
-];
-
-// CHARGEMENT DU MODÈLE
-async function loadNOVA() {
-  if (novaEngine) return novaEngine;
-
-  if (!navigator.gpu) {
-    throw new Error("WebGPU indisponible sur cet appareil.");
-  }
-
-  const webllm = await import(
-    "https://esm.run/@mlc-ai/web-llm"
-  );
-
-  novaEngine = await webllm.CreateMLCEngine(
-    "SmolLM2-360M-Instruct-q0f16-MLC",
-    {
-      initProgressCallback: progress => {
-        console.log("Chargement NOVA :", progress.text);
-      }
-    }
-  );
-
-  return novaEngine;
-}
-
-// RÉPONSE DE NOVA
-async function novaAnswer(message) {
-  const msg = message.toLowerCase().trim();
-
-  // MÉTÉO
-  if (
-    (msg.includes("météo") || msg.includes("temps")) &&
-    msg.includes("paris")
-  ) {
-    return await getWeatherParis();
-  }
-
-  // DATE ET HEURE
-  if (msg.includes("heure") || msg.includes("date")) {
-    const now = new Date();
-
-    return "Nous sommes le " +
-      now.toLocaleDateString("fr-FR") +
-      " et il est " +
-      now.toLocaleTimeString("fr-FR") + ".";
-  }
-
-  // CALCULATRICE
-  if (msg.startsWith("calcule ")) {
-    return calculate(message.slice(8));
-  }
-
-  if (/^[0-9+\-*/().%×÷,\s]+$/.test(message)) {
-    return calculate(message);
-  }
-
-  // TRADUCTION
-  if (msg.startsWith("traduis :")) {
-    return await translateText(message.slice(9).trim());
-  }
-
-  // IA LOCALE
-  try {
-    const engine = await loadNOVA();
-
-    novaHistory.push({
-      role: "user",
-      content: message
-    });
-
-    const response = await engine.chat.completions.create({
-      messages: novaHistory,
-      temperature: 0.7,
-      max_tokens: 400
-    });
-
-    const answer =
-      response.choices[0].message.content ||
-      "Je n'ai pas réussi à formuler une réponse.";
-
-    novaHistory.push({
-      role: "assistant",
-      content: answer
-    });
-
-    if (novaHistory.length > 13) {
-      novaHistory = [
-        novaHistory[0],
-        ...novaHistory.slice(-12)
-      ];
-    }
-
-    return answer;
-
-  } catch (error) {
-    console.error("Erreur NOVA :", error);
-
-    return "Impossible de démarrer mon IA locale : " +
-      error.message;
-  }
-}
-
-// ENVOI DES MESSAGES
-if (form && input && chat && historyBox) {
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-
-    const message = input.value.trim();
-    if (!message) return;
-
-    if (!conversations[activeChatIndex]) {
-      createNewChat();
-    }
-
-    const conversation = conversations[activeChatIndex];
-
-    if (chat.querySelector(".welcome")) {
-      chat.replaceChildren();
-    }
-
-    input.value = "";
-    input.disabled = true;
-
-    addMessage(message, "user");
-
-    conversation.messages.push({
-      text: message,
-      type: "user"
-    });
-
-    if (
-      conversation.messages.filter(m => m.type === "user").length === 1
-    ) {
-      conversation.title = message.slice(0, 25);
-    }
-
-    const loading = document.createElement("div");
-    loading.className = "message bot";
-    loading.textContent = "NOVA réfléchit...";
-    chat.appendChild(loading);
-
-    try {
-      const answer = await novaAnswer(message);
-
-      loading.remove();
-      addMessage(answer, "bot");
-
-      conversation.messages.push({
-        text: answer,
-        type: "bot"
-      });
-
-    } catch (error) {
-      loading.remove();
-      addMessage("Erreur : " + error.message, "bot");
-    }
-
-    input.disabled = false;
-    input.focus();
-
-    saveMemory();
-    updateHistory();
-  });
-} else {
-  console.error("NOVA : éléments HTML introuvables.");
-}
-
-// DÉMARRAGE
-loadMemory();
+  form.addEventListener("submit",e=>{e.preventDefault();send(input.value);});
+  input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
+  input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,140)+"px";});
+  $("newChat").onclick=createChat;
+  $("homeButton").onclick=()=>{if(!currentChat())createChat();else openChat(activeId);};
+  $("clearButton").onclick=()=>{if(!currentChat()||!currentChat().items.length){notify("La conversation est déjà vide.");return;}currentChat().items=[];saveChats();renderMessages();notify("Conversation effacée.");};
+  $("calcButton").onclick=()=>{input.value="Calcule ";input.focus();};
+  $("timeButton").onclick=()=>send("Quelle heure est-il et quelle est la date ?");
+  $("menuButton").onclick=()=>$("sidebar").classList.toggle("open");
+  document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>send(b.dataset.prompt)));
+  renderHistory();
+  if(chats.length)openChat(chats[0].id);else createChat();
+})();

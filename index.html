@@ -1,89 +1,64 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090d1b">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="NOVA, ton assistant personnel.">
   <title>NOVA AI</title>
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-  <aside class="sidebar">
-    <div class="brand">
-      <span class="brand-icon">✦</span>
-      <h2>NOVA AI</h2>
-    </div>
-
-    <button class="new-chat" onclick="newChat()">
-      + Nouveau chat
-    </button>
-
-    <p class="side-label">OUTILS NOVA</p>
-
-    <div class="tools">
-      <button onclick="runTool('calculator')">🧮 Calculatrice</button>
-      <button onclick="runTool('clock')">🕒 Heure et date</button>
-      <button onclick="runTool('translate')">🌍 Traduction</button>
-    </div>
-
-    <p class="side-label">MES CONVERSATIONS</p>
-    <div id="history"></div>
-
-    <div class="profile">
-      <span>⚡</span>
-      <div>
-        <strong>NOVA AI</strong>
-        <small>Assistant personnel</small>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="NOVA accueil"><span class="brand-mark">✦</span><span>NOVA<span class="brand-ai"> AI</span></span></a>
+      <button class="new-chat" id="newChat"><span>＋</span> Nouvelle conversation</button>
+      <div class="side-heading">ESPACE</div>
+      <button class="side-link active" id="homeButton"><span>⌂</span> Accueil</button>
+      <button class="side-link" id="calcButton"><span>＋</span> Calculatrice</button>
+      <button class="side-link" id="timeButton"><span>◷</span> Date et heure</button>
+      <div class="side-heading history-heading">RÉCENT</div>
+      <div id="history" class="history-list"></div>
+      <div class="sidebar-bottom">
+        <div class="avatar">N</div>
+        <div><strong>NOVA AI</strong><small>Assistant personnel</small></div>
+        <span class="online-dot"></span>
       </div>
-    </div>
-  </aside>
+    </aside>
 
-  <main>
-    <header>
-      <div>
-        <strong>NOVA AI</strong>
-        <small>Ton assistant personnel</small>
-      </div>
-      <span class="status">● En ligne</span>
-    </header>
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="menuButton" aria-label="Ouvrir le menu">☰</button>
+        <div class="top-title"><strong>NOVA</strong><span class="top-divider">/</span><span id="pageLabel">Nouvelle conversation</span></div>
+        <div class="top-actions"><span class="mode-pill"><i></i> Mode léger</span><button class="icon-button" id="clearButton" title="Effacer la conversation">⌫</button></div>
+      </header>
 
-    <section id="chat">
-      <div class="welcome">
-        <div class="logo">✦</div>
-        <h1>Bienvenue sur NOVA</h1>
-        <p>Que souhaites-tu faire aujourd'hui ?</p>
-
-        <div class="suggestions">
-          <button onclick="suggestMessage('Présente-toi')">
-            Présente-toi
-          </button>
-          <button onclick="suggestMessage('Quelle heure est-il ?')">
-            Quelle heure est-il ?
-          </button>
-          <button onclick="suggestMessage('Aide-moi à calculer')">
-            Faire un calcul
-          </button>
+      <section class="conversation" id="conversation" aria-live="polite">
+        <div class="welcome" id="welcome">
+          <div class="welcome-orbit"><div class="welcome-star">✦</div></div>
+          <div class="eyebrow">TON ASSISTANT PERSONNEL</div>
+          <h1>On commence<br><span>par quoi ?</span></h1>
+          <p class="welcome-copy">Pose une question, organise tes idées ou lance un outil. NOVA est prêt.</p>
+          <div class="quick-grid">
+            <button class="quick-card" data-prompt="Aide-moi à organiser ma journée"><span class="quick-icon purple">◷</span><strong>Organiser ma journée</strong><small>Faire un plan simple</small><span class="quick-arrow">↗</span></button>
+            <button class="quick-card" data-prompt="Explique-moi les fractions simplement"><span class="quick-icon blue">✎</span><strong>M'aider à apprendre</strong><small>Comprendre un cours</small><span class="quick-arrow">↗</span></button>
+            <button class="quick-card" data-prompt="Donne-moi une idée de projet créatif"><span class="quick-icon orange">✧</span><strong>Trouver une idée</strong><small>Créer quelque chose</small><span class="quick-arrow">↗</span></button>
+            <button class="quick-card" data-prompt="Calcule 125 × 8"><span class="quick-icon green">＋</span><strong>Faire un calcul</strong><small>Résultat immédiat</small><span class="quick-arrow">↗</span></button>
+          </div>
         </div>
-      </div>
-    </section>
+        <div class="messages" id="messages"></div>
+      </section>
 
-    <div class="input-area">
-      <form id="chatForm">
-        <input
-          id="message"
-          placeholder="Écris ton message à NOVA..."
-          autocomplete="off"
-        >
-        <button type="submit" aria-label="Envoyer">➤</button>
-      </form>
-      <p class="disclaimer">
-        NOVA AI • Assistant expérimental
-      </p>
-    </div>
-  </main>
-
+      <footer class="composer-wrap">
+        <form class="composer" id="chatForm">
+          <textarea id="messageInput" rows="1" maxlength="2000" placeholder="Écris ton message à NOVA..." aria-label="Ton message"></textarea>
+          <div class="composer-bottom"><span class="composer-hint">Entrée pour envoyer · Maj + Entrée pour aller à la ligne</span><button class="send-button" id="sendButton" type="submit" aria-label="Envoyer">↑</button></div>
+        </form>
+        <div class="footer-note">NOVA peut se tromper. Vérifie les informations importantes.</div>
+      </footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
   <script src="script.js"></script>
 </body>
 </html>
