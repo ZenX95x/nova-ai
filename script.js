@@ -145,9 +145,8 @@ function suggestMessage(message) {
   form.requestSubmit();
 }
 if (
-  msg.includes("météo") ||
-  msg.includes("temps à paris") ||
-  msg.includes("temps paris")
+  (msg.includes("météo") || msg.includes("temps")) &&
+  (msg.includes("paris") || msg.includes("à paris"))
 ) {
   return await getWeatherParis();
 }
