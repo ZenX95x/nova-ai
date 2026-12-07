@@ -1,64 +1,56 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090d18">
-  <meta name="description" content="NOVA, ton assistant personnel.">
-  <title>NOVA AI</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b14">
+<title>NOVA AI — Espace personnel</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <a class="brand" href="#" aria-label="NOVA accueil"><span class="brand-mark">✦</span><span>NOVA<span class="brand-ai"> AI</span></span></a>
-      <button class="new-chat" id="newChat"><span>＋</span> Nouvelle conversation</button>
-      <div class="side-heading">ESPACE</div>
-      <button class="side-link active" id="homeButton"><span>⌂</span> Accueil</button>
-      <button class="side-link" id="calcButton"><span>＋</span> Calculatrice</button>
-      <button class="side-link" id="timeButton"><span>◷</span> Date et heure</button>
-      <div class="side-heading history-heading">RÉCENT</div>
-      <div id="history" class="history-list"></div>
-      <div class="sidebar-bottom">
-        <div class="avatar">N</div>
-        <div><strong>NOVA AI</strong><small>Assistant personnel</small></div>
-        <span class="online-dot"></span>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brand-symbol">✦</div><div>NOVA<span> AI</span><small>PERSONAL INTELLIGENCE</small></div></div>
+  <button class="primary new-chat" id="newChat">＋ Nouvelle conversation</button>
+  <div class="nav-caption">WORKSPACE</div>
+  <button class="nav-item active" data-view="chat"><b>◈</b> Assistant <kbd>⌘ 1</kbd></button>
+  <button class="nav-item" data-view="tools"><b>⌘</b> Boîte à outils</button>
+  <button class="nav-item" data-view="notes"><b>▤</b> Mes notes</button>
+  <button class="nav-item" data-view="tasks"><b>☷</b> Tâches</button>
+  <div class="nav-caption history-caption">CONVERSATIONS <button id="clearHistory" title="Effacer l'historique">···</button></div>
+  <div class="history" id="history"></div>
+  <div class="sidebar-bottom"><div class="profile-icon">N</div><div><strong>NOVA Workspace</strong><small>Version 2.0 · Mode léger</small></div><i></i></div>
+</aside>
+<main class="main">
+<header class="topbar"><div class="top-left"><button class="mobile-menu" id="menuButton">☰</button><div class="crumb">NOVA <span>/</span> <strong id="crumb">Assistant</strong></div></div><div class="top-right"><div class="system-status"><i></i> Système opérationnel</div><button class="round-btn" id="settingsButton" title="Paramètres">⚙</button></div></header>
+<section class="view active" id="view-chat">
+  <div class="chat-scroll" id="chatScroll">
+    <div class="hero" id="hero">
+      <div class="hero-icon"><span>✦</span><i></i></div><div class="overline">UN ESPACE. TOUTES TES IDÉES.</div>
+      <h1>Bienvenue dans<br><em>ton univers.</em></h1>
+      <p class="hero-sub">Je suis NOVA. Pose tes questions, organise tes projets et utilise tes outils depuis un seul endroit.</p>
+      <div class="prompt-grid">
+        <button class="prompt-card" data-prompt="Aide-moi à organiser ma semaine"><span class="prompt-symbol violet">◷</span><strong>Organiser ma semaine</strong><small>Construire un planning clair</small><span class="arrow">↗</span></button>
+        <button class="prompt-card" data-prompt="Explique-moi les équations simplement"><span class="prompt-symbol blue">⌁</span><strong>Comprendre un cours</strong><small>Réviser étape par étape</small><span class="arrow">↗</span></button>
+        <button class="prompt-card" data-prompt="Donne-moi trois idées de projets numériques"><span class="prompt-symbol orange">✧</span><strong>Créer un projet</strong><small>Transformer une idée en plan</small><span class="arrow">↗</span></button>
+        <button class="prompt-card" data-prompt="Calcule 248 × 37"><span class="prompt-symbol green">＋</span><strong>Faire un calcul</strong><small>Utiliser la calculatrice NOVA</small><span class="arrow">↗</span></button>
       </div>
-    </aside>
-
-    <main class="main">
-      <header class="topbar">
-        <button class="mobile-menu" id="menuButton" aria-label="Ouvrir le menu">☰</button>
-        <div class="top-title"><strong>NOVA</strong><span class="top-divider">/</span><span id="pageLabel">Nouvelle conversation</span></div>
-        <div class="top-actions"><span class="mode-pill"><i></i> Mode léger</span><button class="icon-button" id="clearButton" title="Effacer la conversation">⌫</button></div>
-      </header>
-
-      <section class="conversation" id="conversation" aria-live="polite">
-        <div class="welcome" id="welcome">
-          <div class="welcome-orbit"><div class="welcome-star">✦</div></div>
-          <div class="eyebrow">TON ASSISTANT PERSONNEL</div>
-          <h1>On commence<br><span>par quoi ?</span></h1>
-          <p class="welcome-copy">Pose une question, organise tes idées ou lance un outil. NOVA est prêt.</p>
-          <div class="quick-grid">
-            <button class="quick-card" data-prompt="Aide-moi à organiser ma journée"><span class="quick-icon purple">◷</span><strong>Organiser ma journée</strong><small>Faire un plan simple</small><span class="quick-arrow">↗</span></button>
-            <button class="quick-card" data-prompt="Explique-moi les fractions simplement"><span class="quick-icon blue">✎</span><strong>M'aider à apprendre</strong><small>Comprendre un cours</small><span class="quick-arrow">↗</span></button>
-            <button class="quick-card" data-prompt="Donne-moi une idée de projet créatif"><span class="quick-icon orange">✧</span><strong>Trouver une idée</strong><small>Créer quelque chose</small><span class="quick-arrow">↗</span></button>
-            <button class="quick-card" data-prompt="Calcule 125 × 8"><span class="quick-icon green">＋</span><strong>Faire un calcul</strong><small>Résultat immédiat</small><span class="quick-arrow">↗</span></button>
-          </div>
-        </div>
-        <div class="messages" id="messages"></div>
-      </section>
-
-      <footer class="composer-wrap">
-        <form class="composer" id="chatForm">
-          <textarea id="messageInput" rows="1" maxlength="2000" placeholder="Écris ton message à NOVA..." aria-label="Ton message"></textarea>
-          <div class="composer-bottom"><span class="composer-hint">Entrée pour envoyer · Maj + Entrée pour aller à la ligne</span><button class="send-button" id="sendButton" type="submit" aria-label="Envoyer">↑</button></div>
-        </form>
-        <div class="footer-note">NOVA peut se tromper. Vérifie les informations importantes.</div>
-      </footer>
-    </main>
+    </div>
+    <div class="messages" id="messages"></div>
   </div>
-  <div class="toast" id="toast" role="status"></div>
-  <script src="script.js"></script>
-</body>
-</html>
+  <div class="composer-area"><form id="chatForm" class="composer"><textarea id="messageInput" rows="1" maxlength="4000" placeholder="Écris à NOVA…"></textarea><div class="composer-tools"><span>Entrée pour envoyer · Maj + Entrée pour un saut de ligne</span><div><button type="button" class="attach-btn" id="voiceHint" title="Info">ⓘ</button><button class="send-btn" id="sendButton" type="submit">↑</button></div></div></form><div class="disclaimer">NOVA peut se tromper. Ne partage pas de mot de passe ni d'information privée.</div></div>
+</section>
+<section class="view" id="view-tools">
+  <div class="page-head"><div class="overline">CENTRE DE PRODUCTIVITÉ</div><h2>Boîte à outils</h2><p>Des outils rapides, directement dans ton navigateur.</p></div>
+  <div class="tool-grid">
+    <article class="panel tool-panel"><div class="tool-icon purple">＋</div><h3>Calculatrice</h3><p>Calculs rapides avec les opérations courantes.</p><div class="calc"><input id="calcDisplay" placeholder="Ex. (25 × 4) + 12"><div class="calc-result" id="calcResult">Résultat affiché ici</div><button class="primary" id="calcRun">Calculer</button></div></article>
+    <article class="panel tool-panel"><div class="tool-icon blue">◷</div><h3>Date et heure</h3><p>L'heure locale et la date du jour.</p><div class="clock-big" id="clock">--:--:--</div><div class="clock-date" id="clockDate"></div></article>
+    <article class="panel tool-panel"><div class="tool-icon green">▤</div><h3>Bloc-notes express</h3><p>Une note rapide, sauvegardée automatiquement.</p><textarea class="quick-note" id="quickNote" placeholder="Écris une idée à garder…"></textarea><small class="saved-label" id="noteSaved">Sauvegarde locale activée</small></article>
+    <article class="panel tool-panel"><div class="tool-icon orange">⇄</div><h3>Convertisseur</h3><p>Convertis quelques unités courantes.</p><div class="convert-row"><input id="convertValue" type="number" value="1"><select id="convertType"><option value="km-mi">Kilomètres → miles</option><option value="mi-km">Miles → kilomètres</option><option value="kg-lb">Kilogrammes → livres</option><option value="c-f">°C → °F</option><option value="f-c">°F → °C</option></select></div><div class="calc-result" id="convertResult">1 km = 0,6214 mi</div></article>
+  </div>
+</section>
+<section class="view" id="view-notes"><div class="page-head"><div class="overline">TON ESPACE PERSONNEL</div><h2>Mes notes</h2><p>Garde tes idées au même endroit. Elles restent sur cet appareil.</p></div><div class="notes-layout"><div class="panel notes-list-panel"><div class="panel-title">Toutes les notes <button class="small-primary" id="addNote">＋ Nouvelle</button></div><div id="notesList"></div></div><div class="panel note-editor"><input id="noteTitle" placeholder="Titre de la note"><textarea id="noteBody" placeholder="Commence à écrire…"></textarea><div class="editor-footer"><span id="noteStatus">Aucune note sélectionnée</span><button class="danger-text" id="deleteNote">Supprimer</button></div></div></div></section>
+<section class="view" id="view-tasks"><div class="page-head"><div class="overline">AVANCER UN PAS À LA FOIS</div><h2>Mes tâches</h2><p>Note ce que tu as à faire et coche les éléments terminés.</p></div><div class="panel tasks-panel"><form id="taskForm" class="task-form"><input id="taskInput" placeholder="Ajouter une tâche…" maxlength="120"><button class="primary">Ajouter ＋</button></form><div class="task-stats"><span id="taskCount">0 tâche</span><button class="text-btn" id="clearDone">Effacer les terminées</button></div><div id="taskList"></div></div></section>
+</main>
+</div>
+<div class="modal-backdrop" id="settingsModal"><div class="modal"><div class="modal-head"><div><div class="overline">PERSONNALISATION</div><h3>Paramètres NOVA</h3></div><button class="round-btn" id="closeSettings">✕</button></div><label class="setting-row"><span><strong>Nom de l'assistant</strong><small>Le nom affiché dans l'espace</small></span><input id="assistantName" value="NOVA"></label><label class="setting-row"><span><strong>Effacer les données locales</strong><small>Supprime les conversations, notes et tâches de cet appareil.</small></span><button class="danger-btn" id="eraseData">Tout effacer</button></label><div class="modal-foot">Les données sont enregistrées localement dans ce navigateur.</div></div></div>
+<div class="toast" id="toast"></div><script src="script.js"></script>
+</body></html>
