@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d1b">
+  <title>NOVA AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-icon">✦</span>
+      <h2>NOVA AI</h2>
+    </div>
+
+    <button class="new-chat" onclick="newChat()">
+      + Nouveau chat
+    </button>
+
+    <p class="side-label">OUTILS NOVA</p>
+
+    <div class="tools">
+      <button onclick="runTool('calculator')">🧮 Calculatrice</button>
+      <button onclick="runTool('clock')">🕒 Heure et date</button>
+      <button onclick="runTool('translate')">🌍 Traduction</button>
+    </div>
+
+    <p class="side-label">MES CONVERSATIONS</p>
+    <div id="history"></div>
+
+    <div class="profile">
+      <span>⚡</span>
+      <div>
+        <strong>NOVA AI</strong>
+        <small>Assistant personnel</small>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div>
+        <strong>NOVA AI</strong>
+        <small>Ton assistant personnel</small>
+      </div>
+      <span class="status">● En ligne</span>
+    </header>
+
+    <section id="chat">
+      <div class="welcome">
+        <div class="logo">✦</div>
+        <h1>Bienvenue sur NOVA</h1>
+        <p>Que souhaites-tu faire aujourd'hui ?</p>
+
+        <div class="suggestions">
+          <button onclick="suggestMessage('Présente-toi')">
+            Présente-toi
+          </button>
+          <button onclick="suggestMessage('Quelle heure est-il ?')">
+            Quelle heure est-il ?
+          </button>
+          <button onclick="suggestMessage('Aide-moi à calculer')">
+            Faire un calcul
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="input-area">
+      <form id="chatForm">
+        <input
+          id="message"
+          placeholder="Écris ton message à NOVA..."
+          autocomplete="off"
+        >
+        <button type="submit" aria-label="Envoyer">➤</button>
+      </form>
+      <p class="disclaimer">
+        NOVA AI • Assistant expérimental
+      </p>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
