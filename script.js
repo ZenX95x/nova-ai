@@ -14,12 +14,14 @@ function saveMemory() {
 
 function loadMemory() {
   try {
-    conversations = JSON.parse(localStorage.getItem("nova_conversations")) || [];
+    conversations = JSON.parse(
+      localStorage.getItem("nova_conversations")
+    ) || [];
   } catch {
     conversations = [];
   }
 
-  if (!conversations.length) {
+  if (!Array.isArray(conversations) || conversations.length === 0) {
     createNewChat();
   } else {
     activeChatIndex = conversations.length - 1;
@@ -66,6 +68,7 @@ function updateHistory() {
   });
 }
 
+// NOUVELLE DISCUSSION
 function createNewChat() {
   conversations.push({
     title: "Nouvelle discussion",
@@ -78,7 +81,6 @@ function createNewChat() {
   updateHistory();
 }
 
-// Compatibilité avec le bouton HTML
 function newChat() {
   createNewChat();
 }
@@ -96,9 +98,13 @@ function calculate(expression) {
   }
 
   try {
-    const result = Function('"use strict"; return (' + clean + ')')();
+    const result = Function(
+      '"use strict"; return (' + clean + ')'
+    )();
 
-    if (!Number.isFinite(result)) return "Calcul impossible.";
+    if (!Number.isFinite(result)) {
+      return "Calcul impossible.";
+    }
 
     return "Le résultat est : " + result;
   } catch {
@@ -109,29 +115,55 @@ function calculate(expression) {
 // TRADUCTION
 async function translateText(text) {
   try {
-    const url = "https://api.mymemory.translated.net/get?q="
-      + encodeURIComponent(text)
-      + "&langpair=fr|en";
+    const url =
+      "https://api.mymemory.translated.net/get?q=" +
+      encodeURIComponent(text) +
+      "&langpair=fr|en";
 
     const response = await fetch(url);
+    if (!response.ok) throw new Error("Traduction indisponible");
+
     const data = await response.json();
 
     if (data.responseStatus === 200) {
-      return "Traduction en anglais : " + data.responseData.translatedText;
+      return "Traduction en anglais : " +
+        data.responseData.translatedText;
     }
 
-    return "La traduction n'est pas disponible pour le moment.";
+    return "La traduction n'est pas disponible.";
   } catch {
     return "Impossible de contacter le service de traduction.";
+  }
+}
+
+// MÉTÉO PARIS
+async function getWeatherParis() {
+  try {
+    const url =
+      "https://api.open-meteo.com/v1/forecast?latitude=48.8566&longitude=2.3522&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&timezone=Europe%2FParis";
+
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Erreur météo");
+
+    const data = await response.json();
+    const weather = data.current;
+
+    return `À Paris, il fait actuellement ${weather.temperature_2m} °C.
+Ressenti : ${weather.apparent_temperature} °C.
+Humidité : ${weather.relative_humidity_2m} %.
+Vent : ${weather.wind_speed_10m} km/h.`;
+  } catch {
+    return "Je n'arrive pas à récupérer la météo pour le moment.";
   }
 }
 
 // OUTILS
 function runTool(tool) {
   if (tool === "calculator") {
-    input.value = "";
-    addMessage("Outil : Calculatrice. Écris par exemple 25 × 4 dans le chat.", "bot");
-    return;
+    addMessage(
+      "Calculatrice : écris par exemple 25 × 4 dans le chat.",
+      "bot"
+    );
   }
 
   if (tool === "clock") {
@@ -142,13 +174,11 @@ function runTool(tool) {
       "\nHeure : " + now.toLocaleTimeString("fr-FR"),
       "bot"
     );
-
-    return;
   }
 
   if (tool === "translate") {
     addMessage(
-      "Outil : Traduction français vers anglais. Écris « traduis : bonjour ».",
+      "Traduction français vers anglais : écris « traduis : bonjour ».",
       "bot"
     );
   }
@@ -160,46 +190,23 @@ function suggestMessage(message) {
   form.requestSubmit();
 }
 
-// MÉTÉO PARIS
-async function getWeatherParis() {
-  try {
-    const url = "https://api.open-meteo.com/v1/forecast?latitude=48.8566&longitude=2.3522&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&timezone=Europe%2FParis";
-
-    const response = await fetch(url);
-
-    if (!response.ok) {
-      throw new Error("Erreur météo");
-    }
-
-    const data = await response.json();
-    const weather = data.current;
-
-    return `À Paris, il fait actuellement ${weather.temperature_2m} °C.
-Ressenti : ${weather.apparent_temperature} °C.
-Humidité : ${weather.relative_humidity_2m} %.
-Vent : ${weather.wind_speed_10m} km/h.`;
-
-  } catch {
-    return "Je n'arrive pas à récupérer la météo pour le moment.";
-  }
-}
-
 // INTELLIGENCE ARTIFICIELLE
 let novaEngine = null;
 
 let novaHistory = [
   {
     role: "system",
-    content: "Tu es NOVA AI, un assistant utile. Tu réponds en français, clairement et naturellement."
+    content:
+      "Tu es NOVA AI, un assistant utile. Tu réponds en français, clairement et naturellement."
   }
 ];
 
-// CHARGEMENT DE L'IA
+// CHARGEMENT DU MODÈLE
 async function loadNOVA() {
   if (novaEngine) return novaEngine;
 
   if (!navigator.gpu) {
-    throw new Error("WebGPU indisponible");
+    throw new Error("WebGPU indisponible sur cet appareil.");
   }
 
   const webllm = await import(
@@ -209,7 +216,7 @@ async function loadNOVA() {
   novaEngine = await webllm.CreateMLCEngine(
     "SmolLM2-360M-Instruct-q0f16-MLC",
     {
-      initProgressCallback: (progress) => {
+      initProgressCallback: progress => {
         console.log("Chargement NOVA :", progress.text);
       }
     }
@@ -218,7 +225,7 @@ async function loadNOVA() {
   return novaEngine;
 }
 
-// RÉPONSES DE NOVA
+// RÉPONSE DE NOVA
 async function novaAnswer(message) {
   const msg = message.toLowerCase().trim();
 
@@ -254,7 +261,7 @@ async function novaAnswer(message) {
     return await translateText(message.slice(9).trim());
   }
 
-  // INTELLIGENCE ARTIFICIELLE
+  // IA LOCALE
   try {
     const engine = await loadNOVA();
 
@@ -290,69 +297,75 @@ async function novaAnswer(message) {
   } catch (error) {
     console.error("Erreur NOVA :", error);
 
-    return "Impossible de démarrer mon intelligence artificielle. Vérifie WebGPU et ta connexion Internet, puis réessaie.";
+    return "Impossible de démarrer mon IA locale : " +
+      error.message;
   }
 }
 
 // ENVOI DES MESSAGES
-form.addEventListener("submit", async event => {
-  event.preventDefault();
+if (form && input && chat && historyBox) {
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
 
-  const message = input.value.trim();
+    const message = input.value.trim();
+    if (!message) return;
 
-  if (!message) return;
+    if (!conversations[activeChatIndex]) {
+      createNewChat();
+    }
 
-  const conversation = conversations[activeChatIndex];
+    const conversation = conversations[activeChatIndex];
 
-  if (!conversation) return;
+    if (chat.querySelector(".welcome")) {
+      chat.replaceChildren();
+    }
 
-  if (chat.querySelector(".welcome")) {
-    chat.replaceChildren();
-  }
+    input.value = "";
+    input.disabled = true;
 
-  input.value = "";
-  input.disabled = true;
+    addMessage(message, "user");
 
-  addMessage(message, "user");
+    conversation.messages.push({
+      text: message,
+      type: "user"
+    });
 
-  conversation.messages.push({
-    text: message,
-    type: "user"
+    if (
+      conversation.messages.filter(m => m.type === "user").length === 1
+    ) {
+      conversation.title = message.slice(0, 25);
+    }
+
+    const loading = document.createElement("div");
+    loading.className = "message bot";
+    loading.textContent = "NOVA réfléchit...";
+    chat.appendChild(loading);
+
+    try {
+      const answer = await novaAnswer(message);
+
+      loading.remove();
+      addMessage(answer, "bot");
+
+      conversation.messages.push({
+        text: answer,
+        type: "bot"
+      });
+
+    } catch (error) {
+      loading.remove();
+      addMessage("Erreur : " + error.message, "bot");
+    }
+
+    input.disabled = false;
+    input.focus();
+
+    saveMemory();
+    updateHistory();
   });
-
-  if (conversation.messages.filter(m => m.type === "user").length === 1) {
-    conversation.title = message.slice(0, 25);
-  }
-
-  const loading = document.createElement("div");
-  loading.className = "message bot";
-  loading.textContent = "NOVA réfléchit...";
-  chat.appendChild(loading);
-
-  let answer;
-
-  try {
-    answer = await novaAnswer(message);
-  } catch (error) {
-    console.error(error);
-    answer = "Une erreur est survenue.";
-  }
-
-  loading.remove();
-
-  addMessage(answer, "bot");
-
-  conversation.messages.push({
-    text: answer,
-    type: "bot"
-  });
-
-  input.disabled = false;
-  input.focus();
-
-  saveMemory();
-  updateHistory();
-});
+} else {
+  console.error("NOVA : éléments HTML introuvables.");
+}
 
 // DÉMARRAGE
 loadMemory();
